@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数学個別最適化アプリ - 拡張版（Config設定＆生徒専用モード搭載）</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <!-- KaTeX (数式描画エンジン) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap');
+        
+        body {
+            font-family: 'Urbanist', 'Noto Sans JP', sans-serif;
+            background-color: #f1f5f9;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+        }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .duo-btn {
+            transition: all 0.15s cubic-bezier(0,0,0,1);
+            border-bottom: 4px solid #e2e8f0;
+        }
+        .duo-btn:active {
+            transform: translateY(2px);
+            border-bottom-width: 0px;
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm" id="app-header">
+        <div class="max-w-[1400px] mx-auto px-4 lg:px-8">
+            <div class="flex justify-between h-20 items-center">
+                <div class="flex items-center space-x-4">
+                    <div class="bg-emerald-600 text-white w-12 h-12 rounded-xl flex items-center justify-center shadow-lg shadow-emerald-200">
+                        <i class="fa-solid fa-square-root-variable text-2xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-xl text-slate-800 leading-none">SmartMath Adaptive</h1>
+                        <p class="text-xs text-slate-400 mt-1 font-medium tracking-widest uppercase">Individualized Learning</p>
+                    </div>
+                </div>
+                
+                <nav class="flex space-x-2 bg-slate-100 p-1.5 rounded-2xl" id="main-tabs">
+                    <button onclick="window.switchTab('teacher-dash-tab')" id="btn-teacher-dash-tab" class="tab-btn px-6 py-2.5 text-sm font-bold rounded-xl bg-white text-emerald-700 shadow-sm transition-all">
+                        <i class="fa-solid fa-chart-line mr-2"></i>教員ダッシュボード
+                    </button>
+                    <button onclick="window.switchTab('content-mgt-tab')" id="btn-content-mgt-tab" class="tab-btn px-6 py-2.5 text-sm font-bold rounded-xl text-slate-500 hover:text-slate-700 transition-all">
+                        <i class="fa-solid fa-file-csv mr-2"></i>問題セット管理
+                    </button>
+                    <button onclick="window.switchTab('student-view-tab')" id="btn-student-view-tab" class="tab-btn px-6 py-2.5 text-sm font-bold rounded-xl text-slate-500 hover:text-slate-700 transition-all">
+                        <i class="fa-solid fa-user-graduate mr-2"></i>生徒画面
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-[1400px] mx-auto px-4 lg:px-8 py-8">
+
+        <!-- TAB 1: TEACHER DASHBOARD -->
+        <div id="teacher-dash-tab" class="tab-content active space-y-8">
+            
+            <!-- Student URL Share Link Banner (Requirement ③) -->
+            <div class="glass-card p-4 rounded-2xl shadow-sm border border-slate-200 bg-white flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div class="flex items-center space-x-3">
+                    <div class="bg-emerald-50 text-emerald-700 p-2.5 rounded-xl text-lg"><i class="fa-solid fa-graduation-cap"></i></div>
+                    <div>
+                        <p class="text-xs font-bold text-slate-700">生徒配信用専用URL</p>
+                        <p class="text-[11px] text-slate-400 mt-0.5">このURLにアクセスすると、ナビゲーションが自動隠蔽され生徒画面のみが表示されます。</p>
+                    </div>
+                </div>
+                <button onclick="window.copyStudentLink()" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-5 rounded-xl text-xs transition shadow-md shadow-emerald-100 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-link"></i>生徒用URLをコピーする
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <div class="glass-card p-6 rounded-3xl shadow-sm flex items-center justify-between bg-white">
+                    <div>
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">実施中生徒</p>
+                        <h3 class="text-3xl font-bold text-slate-800 mt-1">29 <span class="text-sm text-slate-400 font-normal">/ 32 名</span></h3>
+                    </div>
+                    <div class="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center"><i class="fa-solid fa-users text-xl"></i></div>
+                </div>
+                <div class="glass-card p-6 rounded-3xl shadow-sm flex items-center justify-between bg-white">
+                    <div>
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">クラス平均正答率</p>
+                        <h3 class="text-3xl font-bold text-emerald-600 mt-1">78.2 <span class="text-sm text-slate-400 font-normal">%</span></h3>
+                    </div>
+                    <div class="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center"><i class="fa-solid fa-circle-check text-xl"></i></div>
+                </div>
+                <div class="glass-card p-6 rounded-3xl shadow-sm flex items-center justify-between border-l-4 border-l-rose-500 bg-white">
+                    <div>
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">要介入アラート</p>
+                        <h3 class="text-3xl font-bold text-rose-600 mt-1" id="dash-alert-count">1 <span class="text-sm text-slate-400 font-normal">名</span></h3>
+                    </div>
+                    <div class="w-12 h-12 bg-rose-50 text-rose-600 rounded-2xl flex items-center justify-center"><i class="fa-solid fa-triangle-exclamation text-xl"></i></div>
+                </div>
+                <div class="glass-card p-6 rounded-3xl shadow-sm flex items-center justify-between bg-white">
+                    <div>
+                        <p class="text-xs font-bold text-slate-400 uppercase tracking-widest">蓄積問題数</p>
+                        <h3 class="text-3xl font-bold text-slate-800 mt-1" id="dash-total-problems">0 <span class="text-sm text-slate-400 font-normal">問</span></h3>
+                    </div>
+                    <div class="w-12 h-12 bg-slate-50 text-slate-600 rounded-2xl flex items-center justify-center"><i class="fa-solid fa-database text-xl"></i></div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Alerts Panel -->
+                <div class="space-y-6">
+                    <div class="flex justify-between items-center">
+                        <h2 class="font-bold text-lg text-slate-800 flex items-center"><i class="fa-solid fa-bell text-rose-500 mr-2"></i>リアルタイム・アラート</h2>
+                        <span class="text-[10px] bg-slate-200 text-slate-600 px-2 py-1 rounded-full font-bold">LIVE同期</span>
+                    </div>
+                    <div id="dashboard-alerts" class="space-y-4">
+                        <div class="glass-card p-5 rounded-2xl border-l-4 border-l-rose-500 bg-white">
+                            <div class="flex justify-between font-bold text-sm">
+                                <span class="text-slate-800">佐藤 樹 (出席:12)</span>
+                                <span class="text-rose-600 text-xs">停滞中</span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-2 leading-relaxed">Lv.2 有名角で3連続不正解。有理化のプロセスで計算ミスが多発しています。AIが基礎Lvへの差し戻しを提案しました。</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Student Heatmap Map -->
+                <div class="lg:col-span-2 space-y-6">
+                    <h2 class="font-bold text-lg text-slate-800 flex items-center"><i class="fa-solid fa-map-location-dot text-emerald-600 mr-2"></i>生徒別進捗マップ</h2>
+                    <div class="glass-card rounded-[2rem] overflow-hidden shadow-sm bg-white">
+                        <table class="w-full text-left text-sm border-collapse">
+                            <thead class="bg-slate-50 text-slate-400 font-bold uppercase text-[10px] tracking-widest">
+                                <tr>
+                                    <th class="px-6 py-4">生徒氏名</th>
+                                    <th class="px-6 py-4">現在レベル</th>
+                                    <th class="px-6 py-4 text-center">正答率</th>
+                                    <th class="px-6 py-4">最終学習日時</th>
+                                    <th class="px-6 py-4">学習ステータス</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dashboard-student-list" class="divide-y divide-slate-100 text-slate-600">
+                                <tr>
+                                    <td class="px-6 py-4 font-bold text-slate-800">阿部 美咲</td>
+                                    <td class="px-6 py-4"><span class="bg-purple-100 text-purple-700 px-3 py-1 rounded-full text-[10px] font-bold">Lv.3 応用</span></td>
+                                    <td class="px-6 py-4 text-center font-bold text-emerald-600">92%</td>
+                                    <td class="px-6 py-4 text-xs">本日 12:45</td>
+                                    <td class="px-6 py-4 text-xs text-slate-400">極めて順順。応用課題クリア</td>
+                                </tr>
+                                <tr class="bg-emerald-50/30">
+                                    <td class="px-6 py-4 font-bold text-slate-800 flex items-center">
+                                        <span class="w-2 h-2 bg-emerald-500 rounded-full mr-2 animate-ping"></span>あなた (デモ生徒)
+                                    </td>
+                                    <td class="px-6 py-4"><span id="demo-user-lvl" class="bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full text-[10px] font-bold">Lv.2 標準</span></td>
+                                    <td class="px-6 py-4 text-center font-bold" id="demo-user-acc">0%</td>
+                                    <td class="px-6 py-4 text-xs" id="demo-user-time">--:--</td>
+                                    <td class="px-6 py-4 text-xs text-emerald-600 font-medium" id="demo-user-status">演習開始をお待ちください</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: CONTENT MANAGEMENT -->
+        <div id="content-mgt-tab" class="tab-content space-y-8">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                
+                <!-- Left Column: Upload & Configuration -->
+                <div class="space-y-6 lg:col-span-1">
+                    
+                    <!-- CSV Upload Block (Requirement ① Fixes Added Here) -->
+                    <div class="glass-card p-6 rounded-[2rem] shadow-sm space-y-4 bg-white">
+                        <h2 class="font-bold text-base text-slate-800 flex items-center"><i class="fa-solid fa-cloud-arrow-up text-emerald-600 mr-2"></i>問題セットCSVの読込</h2>
+                        <div class="border-2 border-dashed border-slate-200 rounded-2xl p-5 text-center space-y-3 hover:border-emerald-400 transition-colors">
+                            <i class="fa-solid fa-file-csv text-4xl text-slate-200"></i>
+                            <p class="text-[11px] text-slate-500 leading-relaxed">AIから出力された演習問題CSVを選択してください。並列非同期書き込みで即座にデータベースへ蓄積・反映されます。</p>
+                            <input type="file" id="csv-upload" accept=".csv" class="hidden" onchange="window.handleCSVUpload(event)">
+                            <button onclick="document.getElementById('csv-upload').click()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-5 rounded-xl text-xs transition shadow-md">ファイルを選択</button>
+                        </div>
+                        
+                        <!-- Fixed Progress Log UI -->
+                        <div id="upload-status" class="hidden p-3 rounded-xl text-xs font-bold leading-relaxed"></div>
+                        
+                        <button onclick="window.injectDefaultProblems()" class="w-full text-center bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2 rounded-xl text-xs transition">
+                            <i class="fa-solid fa-magic mr-1"></i>初期サンプル数式問題を注入
+                        </button>
+                    </div>
+
+                    <!-- Firebase Runtime Configuration Block (Requirement ②) -->
+                    <div class="glass-card p-6 rounded-[2rem] shadow-sm space-y-4 bg-white">
+                        <h2 class="font-bold text-base text-slate-800 flex items-center"><i class="fa-solid fa-gears text-indigo-600 mr-2"></i>Firebase環境設定</h2>
+                        <p class="text-[11px] text-slate-400 leading-relaxed">接続先となるFirebaseプロジェクトのConfig（JavaScriptオブジェクト形式）を入力・編集できます。</p>
+                        
+                        <div class="space-y-3">
+                            <textarea id="cfg-json-input" rows="8" class="w-full p-2.5 font-mono text-[11px] border border-slate-200 rounded-xl focus:outline-emerald-500 bg-slate-50 text-slate-700" placeholder='{
+  "apiKey": "AIzaSy...",
+  "authDomain": "...",
+  "projectId": "..."
+}'></textarea>
+                            <button onclick="window.saveFirebaseConfig()" class="w-full text-center bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 rounded-xl text-xs transition shadow-md">
+                                <i class="fa-solid fa-floppy-disk mr-1"></i>設定を保存してアプリを再起動
+                            </button>
+                            <button onclick="window.resetFirebaseConfig()" class="w-full text-center text-rose-600 hover:underline text-[10px] font-bold py-1 block">
+                                初期デフォルト設定に戻す
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Right Column: Problems Data View Matrix -->
+                <div class="glass-card p-8 rounded-[2rem] shadow-sm space-y-6 bg-white lg:col-span-2">
+                    <h2 class="font-bold text-lg text-slate-800 flex items-center"><i class="fa-solid fa-database text-indigo-600 mr-2"></i>蓄積された全問題プレビュー (最新15問)</h2>
+                    <div class="overflow-x-auto border border-slate-100 rounded-xl" id="preview-matrix-container">
+                        <table class="w-full text-left text-xs border-collapse">
+                            <thead class="bg-slate-50 text-slate-500 font-bold uppercase">
+                                <tr>
+                                    <th class="px-4 py-3 w-12">Lv</th>
+                                    <th class="px-4 py-3 w-28">カテゴリ</th>
+                                    <th class="px-4 py-3">問題文 (TeX自動数式描画)</th>
+                                    <th class="px-4 py-3 w-40">選択肢 (太字が正解)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="preview-matrix-body" class="divide-y divide-slate-100 text-slate-600">
+                                <tr>
+                                    <td colspan="4" class="text-center py-8 text-slate-400">問題データがありません。「初期サンプル数式問題を注入」するかCSVを読み込んでください。</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: STUDENT INTERFACE -->
+        <div id="student-view-tab" class="tab-content">
+            <div class="max-w-md mx-auto bg-white rounded-[3.5rem] shadow-2xl border-[14px] border-slate-900 overflow-hidden relative" style="height: 720px;">
+                <!-- Smartphone Status Bar -->
+                <div class="bg-slate-900 h-7 w-full absolute top-0 left-0 z-30 flex justify-between items-center px-8 text-white text-[10px] font-mono">
+                    <span>14:30</span>
+                    <div class="w-28 h-5 bg-slate-950 rounded-b-2xl mx-auto absolute left-1/2 -translate-x-1/2 top-0"></div>
+                    <div class="space-x-2"><i class="fa-solid fa-wifi"></i><i class="fa-solid fa-battery-full"></i></div>
+                </div>
+
+                <!-- App Core Area -->
+                <div class="h-full pt-7 flex flex-col bg-slate-50 overflow-hidden">
+                    <div class="bg-white px-6 py-4 border-b border-slate-100 flex justify-between items-center shrink-0">
+                        <span class="text-orange-500 font-bold text-sm flex items-center">
+                            <i class="fa-solid fa-fire mr-1 animate-pulse"></i> 5日連続
+                        </span>
+                        <div id="st-level-badge" class="bg-emerald-600 text-white font-bold text-[10px] px-3 py-1 rounded-full uppercase">Lv.2 標準</div>
+                    </div>
+
+                    <div class="flex-1 p-6 flex flex-col justify-between overflow-y-auto">
+                        <div id="exercise-main" class="space-y-6 my-auto w-full">
+                            <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100 text-center space-y-4 relative overflow-hidden" id="st-question-box">
+                                <div class="text-[9px] font-bold text-emerald-600 uppercase tracking-widest bg-emerald-50 px-2 py-1 rounded inline-block" id="st-category">読み込み中</div>
+                                <div class="text-base font-bold text-slate-800 leading-relaxed" id="st-question">
+                                    問題データを読み込んでいます...
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 gap-3" id="st-choices"></div>
+                        </div>
+
+                        <!-- Feedback Box -->
+                        <div id="st-feedback" class="hidden rounded-2xl p-4 text-center font-bold text-xs transition-all"></div>
+
+                        <div class="mt-4 pt-4 border-t border-slate-100 text-center shrink-0">
+                            <p class="text-[9px] text-slate-400 font-bold uppercase tracking-widest tracking-wider">
+                                <i class="fa-solid fa-sync mr-1 animate-spin"></i> 先生の追加問題をリアルタイム受信中
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Firebase SDK & Application Script -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, collection, addDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        // Default configuration fallback
+        const defaultFirebaseConfig = {
+            apiKey: "AIzaSyC--tB2nAzxKiERmTogfUfExnX27AGF-KM",
+            authDomain: "test-84591.firebaseapp.com",
+            projectId: "test-84591",
+            storageBucket: "test-84591.firebasestorage.app",
+            messagingSenderId: "195894918741",
+            appId: "1:195894918741:web:3616076c4b62cb0e845edc",
+            measurementId: "G-GMTJPDCPQN"
+        };
+
+        // Requirement ②: Check localStorage for user config, else load default
+        let savedConfigStr = localStorage.getItem("fb_config_custom");
+        let firebaseConfig = defaultFirebaseConfig;
+        
+        if (savedConfigStr) {
+            try {
+                firebaseConfig = JSON.parse(savedConfigStr);
+            } catch (e) {
+                console.error("Config parsing failed, falling back to default.", e);
+            }
+        }
+
+        // Initialize Form with current config text
+        document.getElementById("cfg-json-input").value = JSON.stringify(firebaseConfig, null, 2);
+
+        // App States
+        let allProblems = [];
+        let activeProblem = null;
+        let studentState = { level: 2, consecCorrect: 0, total: 0, correct: 0 };
+        let db;
+        let isFirebaseActive = false;
+
+        // Initialize Firebase safely
+        try {
+            const app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            isFirebaseActive = true;
+        } catch (error) {
+            console.error("Firebase init failed:", error);
+            const status = document.getElementById('upload-status');
+            status.className = "p-3 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 block";
+            status.innerText = "【設定エラー】Firebaseの初期化に失敗しました。Configの形式が正しいか確認してください。";
+        }
+
+        // KaTeX Renderer helper
+        function triggerMathRender() {
+            setTimeout(() => {
+                if (typeof renderMathInElement !== 'undefined') {
+                    renderMathInElement(document.body, {
+                        delimiters: [
+                            {left: "$$", right: "$$", display: true},
+                            {left: "$", right: "$", display: false}
+                        ],
+                        throwOnError: false
+                    });
+                }
+            }, 60);
+        }
+
+        // Live Listener for Database Real-time Sync
+        if (isFirebaseActive) {
+            onSnapshot(collection(db, "problems"), (snapshot) => {
+                allProblems = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                document.getElementById('dash-total-problems').innerHTML = `${allProblems.length} <span class="text-sm text-slate-400 font-normal">問</span>`;
+                updateTeacherMatrix();
+                renderNextProblem();
+            }, (err) => {
+                console.error("Snapshot error:", err);
+                const status = document.getElementById('upload-status');
+                status.className = "p-3 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 block";
+                status.innerText = `【接続エラー】Firestoreデータ取得失敗: ${err.message}。Config設定または権限を確認してください。`;
+            });
+
+            onSnapshot(collection(db, "logs"), (snapshot) => {
+                const logs = snapshot.docs.map(doc => doc.data());
+                updateDashboardLogs(logs);
+            });
+        }
+
+        // Requirement ①: Fixed CSV Handler with enhanced error catching & parallel async write
+        window.handleCSVUpload = async (event) => {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (!isFirebaseActive) {
+                alert("Firebaseが正しく初期化されていません。環境設定を確認してください。");
+                return;
+            }
+
+            const status = document.getElementById('upload-status');
+            status.className = "p-3 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-700 block";
+            status.innerText = "CSVファイルの解析中...";
+
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const lines = e.target.result.split(/\r?\n/);
+                    let validRowsCount = 0;
+                    const writePromises = [];
+
+                    for (let i = 1; i < lines.length; i++) {
+                        const line = lines[i].trim();
+                        if (!line) continue;
+                        
+                        // Split line by comma, respecting quotes
+                        const tokens = line.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/);
+                        if (tokens.length >= 8) {
+                            const clean = t => t.replace(/^["']|["']$/g, '').trim();
+                            
+                            const pData = {
+                                level: parseInt(clean(tokens[0])) || 2,
+                                category: clean(tokens[1]) || "一般",
+                                question: clean(tokens[2]),
+                                choices: [clean(tokens[3]), clean(tokens[4]), clean(tokens[5]), clean(tokens[6])],
+                                correct: parseInt(clean(tokens[7])) || 0,
+                                createdAt: serverTimestamp()
+                            };
+
+                            if (!pData.question) continue; // Skip empty rows
+
+                            // Queue the write task for execution
+                            writePromises.push(addDoc(collection(db, "problems"), pData));
+                            validRowsCount++;
+                        }
+                    }
+
+                    if (validRowsCount === 0) {
+                        status.className = "p-3 rounded-xl text-xs font-bold bg-amber-50 text-amber-700 block";
+                        status.innerText = "警告: 読み込み可能なデータ行がCSV内に見つかりませんでした。列数（8列以上）を確認してください。";
+                        return;
+                    }
+
+                    status.innerText = `Firebaseへ送信中... (合計 ${validRowsCount} 問)`;
+                    
+                    // Fire all writes simultaneously to maximize efficiency and catch connectivity blocks
+                    await Promise.all(writePromises);
+
+                    status.className = "p-3 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 block";
+                    status.innerText = `同期成功: ${validRowsCount}問の問題を蓄積＆リアルタイム反映しました！`;
+
+                } catch (err) {
+                    console.error("CSV upload critical fail:", err);
+                    status.className = "p-3 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 block";
+                    status.innerText = `アップロード失敗原因: ${err.message} (ネットワーク設定やSecurity Rulesを確認してください)`;
+                }
+            };
+
+            reader.onerror = () => {
+                status.className = "p-3 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 block";
+                status.innerText = "ローカルファイルの読み込みに失敗しました。";
+            };
+
+            reader.readAsText(file, 'UTF-8');
+        };
+
+        // Requirement ②: Action to save Config to LocalStorage and Reload
+        window.saveFirebaseConfig = () => {
+            const rawValue = document.getElementById("cfg-json-input").value.trim();
+            if (!rawValue) {
+                window.resetFirebaseConfig();
+                return;
+            }
+            try {
+                const parsed = JSON.parse(rawValue);
+                if (!parsed.apiKey || !parsed.projectId) {
+                    throw new Error("apiKey および projectId フィールドは必須です。");
+                }
+                localStorage.setItem("fb_config_custom", JSON.stringify(parsed));
+                alert("新しいFirebase設定を適用しました。アプリを再起動します。");
+                window.location.reload();
+            } catch (err) {
+                alert(`保存失敗: 正しいJSONオブジェクトの書式で入力してください。\nエラー: ${err.message}`);
+            }
+        };
+
+        window.resetFirebaseConfig = () => {
+            localStorage.removeItem("fb_config_custom");
+            alert("Firebase設定をデフォルトに戻しました。再起動します。");
+            window.location.reload();
+        };
+
+        // Requirement ③: Copy Personalized Student Link
+        window.copyStudentLink = () => {
+            const currentUrl = new URL(window.location.href);
+            currentUrl.searchParams.set("view", "student");
+            
+            navigator.clipboard.writeText(currentUrl.toString()).then(() => {
+                alert("生徒専用URLをクリップボードにコピーしました！\n生徒の端末やブラウザに配布してご利用ください。\n（このリンクを開くと自動的に生徒画面へ固定されます）");
+            }).catch(err => {
+                alert(`自動コピーがブロックされました。以下のURLをコピーして配布してください：\n${currentUrl.toString()}`);
+            });
+        };
+
+        // Requirement ③: Check parameters on start
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get("view") === "student") {
+            // Hide whole navigation header for students immediately
+            const targetHeader = document.getElementById("app-header");
+            if (targetHeader) targetHeader.style.display = "none";
+            
+            // Auto switch content to student tab on DOM load
+            document.addEventListener("DOMContentLoaded", () => {
+                window.switchTab('student-view-tab');
+            });
+        }
+
+        // Inject Dataset Sample
+        window.injectDefaultProblems = async () => {
+            if (!isFirebaseActive) return;
+            const samples = [
+                { level: 1, category: "三角比の定義", question: "直角三角形において、角度 $\\theta$ の『対辺 / 斜辺』で表される三角比はどれか？", choices: ["$\\sin \\theta$", "$\\cos \\theta$", "$\\tan \\theta$", "なし"], correct: 0 },
+                { level: 2, category: "有名角の計算", question: "$\\theta = 45^\\circ$ のとき、 $\\sin \\theta$ の値を選びなさい。", choices: ["$1$", "$\\frac{1}{2}$", "$\\frac{1}{\\sqrt{2}}$", "$\\frac{\\sqrt{3}}{2}$"], correct: 2 },
+                { level: 2, category: "有名角の計算", question: "$\\theta = 60^\\circ$ のとき、 $\\cos \\theta$ の値を選びなさい。", choices: ["$\\frac{1}{2}$", "$\\frac{\\sqrt{3}}{2}$", "$\\frac{1}{\\sqrt{2}}$", "$\\sqrt{3}$"], correct: 0 },
+                { level: 3, category: "相互関係の応用", question: "$\\sin^2\\theta + \\cos^2\\theta$ の値は常にいくつになるか？", choices: ["$0$", "$1$", "$-1$", "不定"], correct: 1 },
+                { level: 3, category: "相互関係の応用", question: "$\\cos \\theta = \\frac{4}{5}$ のとき、 $\\sin \\theta$ の正の値を求めよ($0^\\circ < \\theta < 90^\\circ$)。", choices: ["$\\frac{3}{5}$", "$\\frac{1}{5}$", "$\\frac{2}{5}$", "$\\frac{3}{4}$"], correct: 0 }
+            ];
+            for (const s of samples) {
+                await addDoc(collection(db, "problems"), { ...s, createdAt: serverTimestamp() });
+            }
+            alert("5問の数式対応サンプル問題を注入しました！");
+        };
+
+        // Render Adaptive Student Problems
+        function renderNextProblem() {
+            if (allProblems.length === 0) {
+                document.getElementById('st-question').innerText = "配信中の問題がありません。管理画面から問題を注入またはCSV読込を行ってください。";
+                document.getElementById('st-choices').innerHTML = "";
+                return;
+            }
+            const levelPool = allProblems.filter(p => parseInt(p.level) === studentState.level);
+            const pool = levelPool.length > 0 ? levelPool : allProblems;
+            activeProblem = pool[Math.floor(Math.random() * pool.length)];
+
+            document.getElementById('st-question').innerHTML = activeProblem.question;
+            document.getElementById('st-category').innerText = activeProblem.category + ` (Lv.${activeProblem.level})`;
+            document.getElementById('st-level-badge').innerText = `Lv.${studentState.level} ${studentState.level === 3 ? '応用' : studentState.level === 2 ? '標準' : '基礎'}`;
+            
+            const choicesDiv = document.getElementById('st-choices');
+            choicesDiv.innerHTML = activeProblem.choices.map((c, i) => `
+                <button onclick="window.submitAnswer(${i})" class="duo-btn bg-white hover:bg-slate-50 border-2 border-slate-200 p-4 rounded-2xl font-bold text-slate-700 text-left px-6 text-xs flex justify-between items-center shadow-sm min-h-[55px]">
+                    <span>${i+1}. &nbsp; ${c}</span>
+                    <i class="fa-regular fa-circle text-slate-200"></i>
+                </button>
+            `).join("");
+
+            triggerMathRender();
+        }
+
+        // Submit Answer Logic
+        window.submitAnswer = async (index) => {
+            if (!activeProblem || !isFirebaseActive) return;
+            const isCorrect = (index === parseInt(activeProblem.correct));
+            studentState.total++;
+            
+            if (isCorrect) {
+                studentState.correct++;
+                studentState.consecCorrect++;
+                if (studentState.consecCorrect >= 2 && studentState.level < 3) {
+                    studentState.level++;
+                    studentState.consecCorrect = 0;
+                }
+            } else {
+                studentState.consecCorrect = 0;
+                if (studentState.level > 1) studentState.level--;
+            }
+
+            await addDoc(collection(db, "logs"), {
+                studentId: "demo_user",
+                isCorrect: isCorrect,
+                level: studentState.level,
+                timestamp: serverTimestamp()
+            });
+
+            const feedback = document.getElementById('st-feedback');
+            feedback.className = `rounded-2xl p-4 text-center font-bold text-xs transition-all ${isCorrect ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'} block`;
+            feedback.innerHTML = isCorrect ? "正解！素晴らしい！" : "不正解... 次の問題に挑戦！";
+            
+            setTimeout(() => {
+                feedback.className = "hidden";
+                renderNextProblem();
+            }, 1200);
+        };
+
+        // Update Matrix Table list
+        function updateTeacherMatrix() {
+            const body = document.getElementById('preview-matrix-body');
+            if (allProblems.length === 0) return;
+            
+            const sorted = [...allProblems].sort((a,b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)).slice(0, 15);
+            
+            body.innerHTML = sorted.map(p => `
+                <tr class="hover:bg-slate-50/50 transition-colors">
+                    <td class="px-4 py-3 font-bold text-slate-700">${p.level}</td>
+                    <td class="px-4 py-3"><span class="bg-slate-100 text-slate-600 px-2 py-0.5 rounded text-[10px] font-medium">${p.category}</span></td>
+                    <td class="px-4 py-3 text-slate-800 font-medium">${p.question}</td>
+                    <td class="px-4 py-3 space-y-1">${p.choices.map((c, i) => `
+                        <div class="text-[11px] ${i === parseInt(p.correct) ? 'text-emerald-600 font-bold' : 'text-slate-400'}">${i+1}: ${c}</div>
+                    `).join("")}</td>
+                </tr>
+            `).join("");
+
+            triggerMathRender();
+        }
+
+        // Live metrics processing
+        function updateDashboardLogs(logs) {
+            const userLogs = logs.filter(l => l.studentId === "demo_user");
+            if (userLogs.length === 0) return;
+            
+            const total = userLogs.length;
+            const correctCount = userLogs.filter(l => l.isCorrect).length;
+            const acc = Math.round((correctCount / total) * 100);
+            
+            const sortedLogs = [...userLogs].sort((a, b) => (b.timestamp?.seconds || 0) - (a.timestamp?.seconds || 0));
+            const latest = sortedLogs[0];
+
+            document.getElementById('demo-user-acc').innerText = `${acc}%`;
+            document.getElementById('demo-user-lvl').innerHTML = `<span class="bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full text-[10px] font-bold">Lv.${latest.level} ${latest.level===3?'応用':latest.level===2?'標準':'基礎'}</span>`;
+            document.getElementById('demo-user-status').innerText = acc >= 75 ? "良好：定着が進んでいます" : "要注意：AIによる自動調整対象";
+            
+            if (latest.timestamp) {
+                const date = latest.timestamp.toDate();
+                document.getElementById('demo-user-time').innerText = date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+            }
+            
+            const alertCountEl = document.getElementById('dash-alert-count');
+            alertCountEl.innerHTML = acc < 50 ? `2 <span class="text-sm text-slate-400 font-normal">名</span>` : `1 <span class="text-sm text-slate-400 font-normal">名</span>`;
+        }
+
+        // Navigation tab handler
+        window.switchTab = (id) => {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.className = "tab-btn px-6 py-2.5 text-sm font-bold rounded-xl text-slate-500 hover:text-slate-700 transition-all";
+            });
+            const activeBtn = document.getElementById(`btn-${id}`);
+            if (activeBtn) {
+                activeBtn.className = "tab-btn px-6 py-2.5 text-sm font-bold rounded-xl bg-white text-emerald-700 shadow-sm transition-all";
+            }
+            
+            triggerMathRender();
+        };
+
+    </script>
+</body>
+</html>
